@@ -1,0 +1,7 @@
+torch>=2.1
+openai-whisper
+loralib
+jiwer
+soundfile
+numpy
+tqdm
