@@ -2,6 +2,7 @@ import json
 import random
 
 import numpy as np
+import soundfile as sf
 import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
@@ -18,7 +19,9 @@ def load_manifest(path):
 
 
 def load_mel(audio_path):
-    mel = log_mel_spectrogram(audio_path)
+    audio, sr = sf.read(audio_path, dtype="float32")
+    assert sr == 16000
+    mel = log_mel_spectrogram(torch.from_numpy(audio))
     mel = torch.cat([torch.zeros(mel.size(0), N_PLACEHOLDER_FRAMES), mel], dim=1)
     return pad_or_trim(mel, N_FRAMES)
 
