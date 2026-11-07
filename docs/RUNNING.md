@@ -37,12 +37,24 @@ cd ~/TS-ASR-RSM
 Later, run `git pull` to get updates.
 
 ### A3. Python environment (once)
-FarmShare recommends `uv`. Pin Python 3.11 because PyTorch wheels lag the newest Python.
+FarmShare recommends `uv`, but it may not be on your `PATH`. You cannot use `sudo` or `snap` there.
+Get uv in one of these ways, without root:
+```bash
+module spider uv && module load uv                 # if FarmShare provides a uv module
+# otherwise install it into ~/.local/bin:
+curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env
+```
+Then create the environment. Pin Python 3.11, because PyTorch wheels lag the newest Python release.
 ```bash
 uv venv --python 3.11 ~/venvs/tsasr
 source ~/venvs/tsasr/bin/activate
 uv pip install -r requirements.txt
 ```
+If uv is unavailable, the system Python 3.12 works too. Keep the path `~/venvs/tsasr`, because the sbatch scripts activate the venv there.
+```bash
+python3 -m venv ~/venvs/tsasr && source ~/venvs/tsasr/bin/activate && pip install -r requirements.txt
+```
+Check the install: `python -c "import torch, whisper; print(torch.__version__)"`.
 The default Linux `torch` wheel includes CUDA, so it works on the GPU nodes.
 
 ### A4. Data (once, about 1–2 h, on the login node inside tmux)
