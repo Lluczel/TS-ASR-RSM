@@ -5,6 +5,7 @@ Whisper-small + LoRA baseline (TS-Whisper, Ma et al. 2024).
 
 - Proposal: [`docs/proposal.pdf`](docs/proposal.pdf)
 - **Start here:** [`docs/GUIDE.md`](docs/GUIDE.md) — reading list, resources, and step-by-step plan
+- Running on FarmShare (Slurm) or Google Colab: [`docs/RUNNING.md`](docs/RUNNING.md)
 
 Quick start (GPU recommended):
 ```bash
