@@ -18,7 +18,9 @@ done
 
 # Pre-extracted 512-dim x-vectors (15 s enrollment) from SSL_for_multitalker (Huang et al.).
 if [ ! -d xvec ]; then
-  pip install -q gdown
+  # uv venvs have no pip (a bare `pip` would hit the system Python), so prefer `uv pip`.
+  python -c "import gdown" 2>/dev/null ||
+    { [ -n "${VIRTUAL_ENV:-}" ] && command -v uv >/dev/null && uv pip install -q gdown || python -m pip install -q gdown; }
   gdown 1kKVtXTtjwS0V4ZsYzj1863f9AXgLqMvP -O xvec.zip
   unzip -q xvec.zip && rm xvec.zip
 fi
