@@ -2,6 +2,7 @@ import json
 import random
 
 import numpy as np
+import soundfile as sf
 import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
@@ -18,7 +19,9 @@ def load_manifest(path):
 
 
 def load_mel(audio_path):
-    mel = log_mel_spectrogram(audio_path)
+    audio, sr = sf.read(audio_path, dtype="float32")
+    assert sr == 16000
+    mel = log_mel_spectrogram(torch.from_numpy(audio))
     mel = torch.cat([torch.zeros(mel.size(0), N_PLACEHOLDER_FRAMES), mel], dim=1)
     return pad_or_trim(mel, N_FRAMES)
 
@@ -38,7 +41,8 @@ class TSASRDataset(Dataset):
         self.records = records
         self.tok = tokenizer
         self.negative = negative
-        self.rng = random.Random(seed)
+        self.seed = seed
+        self.epoch = 0
         self.spk2xvec = {}
         for r in records:
             self.spk2xvec[r["target_spk"]] = r["target_xvec"]
@@ -46,6 +50,10 @@ class TSASRDataset(Dataset):
 
     def __len__(self):
         return len(self.records)
+
+    def set_epoch(self, epoch):
+        """Random negatives depend only on (seed, epoch, index), independent of workers and resumes."""
+        self.epoch = epoch
 
     def __getitem__(self, i):
         r = self.records[i]
@@ -61,7 +69,8 @@ class TSASRDataset(Dataset):
             neg_xvec = r["interf_xvec"]
         else:
             others = [s for s in self.spk2xvec if s not in (r["target_spk"], r["interf_spk"])]
-            neg_xvec = self.spk2xvec[self.rng.choice(others)]
+            rng = random.Random(f"{self.seed}-{self.epoch}-{i}")
+            neg_xvec = self.spk2xvec[rng.choice(others)]
 
         return {
             "mel": load_mel(r["audio_path"]),

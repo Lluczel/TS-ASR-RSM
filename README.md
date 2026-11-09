@@ -6,6 +6,7 @@ Whisper-small + LoRA baseline (TS-Whisper, Ma et al. 2024).
 - Proposal as submitted for review: [`docs/proposal_submitted.pdf`](docs/proposal_submitted.pdf)
 - Detailed proposal (same plan, with fuller motivation, method and related work): [`docs/proposal_detailed.pdf`](docs/proposal_detailed.pdf)
 - **Start here:** [`docs/GUIDE.md`](docs/GUIDE.md) — reading list, resources, and step-by-step plan
+- Running on FarmShare (Slurm) or Google Colab: [`docs/RUNNING.md`](docs/RUNNING.md)
 
 Quick start (GPU recommended):
 ```bash

@@ -66,13 +66,12 @@ RSM share one code path (the proposal requires identical setups).
 ### Step 0 — Get a GPU (day 1)
 Everything was smoke-tested on CPU, but real training needs a CUDA GPU with ≥16 GB (Whisper-small,
 batch 1–4; RSM doubles the batch internally). Options: CS230 course cloud credits if provided,
-Google Colab Pro, or Stanford's Sherlock/FarmShare clusters. TS-Whisper used one RTX 3090 (24 GB).
+Google Colab Pro, or Stanford's Sherlock/FarmShare clusters (see [RUNNING.md](RUNNING.md)). TS-Whisper used one RTX 3090 (24 GB).
 
 ### Step 1 — Environment (30 min)
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt   # Linux pip wheels of torch include CUDA
-sudo apt-get install -y ffmpeg   # openai-whisper loads audio through ffmpeg
 ```
 
 ### Step 2 — Data (1–2 h, mostly download)

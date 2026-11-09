@@ -18,8 +18,11 @@ from tsasr.model import TSWhisper
 @torch.no_grad()
 def decode(model: TSWhisper, records, device, batch_size=16, xvec_key="target_xvec"):
     model.eval()
+    # Whisper casts mel to half when fp16=True, so it must match the weights: evaluate.py halves
+    # the model on CUDA, but train.py's per-epoch dev decode runs on the fp32 training model.
+    dtype = next(model.whisper.parameters()).dtype
     task = DecodingTask(model.whisper, whisper.DecodingOptions(
-        language="en", without_timestamps=True, fp16=(device == "cuda")))
+        language="en", without_timestamps=True, fp16=(dtype == torch.float16)))
     hyps = []
     for s in tqdm(range(0, len(records), batch_size), desc="decode"):
         chunk = records[s:s + batch_size]
@@ -40,8 +43,12 @@ def main():
     p.add_argument("--batch_size", type=int, default=16)
     p.add_argument("--max_queries", type=int, default=None)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    p.add_argument("--seed", type=int, default=42,
+                   help="initializes the speaker projection when --ckpt is omitted (zero-shot); "
+                        "42 reproduces train.py's starting point")
     args = p.parse_args()
 
+    torch.manual_seed(args.seed)
     model = TSWhisper(args.model, device=args.device)
     if args.ckpt:
         missing, unexpected = model.load_state_dict(torch.load(args.ckpt, map_location=args.device), strict=False)
