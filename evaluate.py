@@ -43,8 +43,12 @@ def main():
     p.add_argument("--batch_size", type=int, default=16)
     p.add_argument("--max_queries", type=int, default=None)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    p.add_argument("--seed", type=int, default=42,
+                   help="initializes the speaker projection when --ckpt is omitted (zero-shot); "
+                        "42 reproduces train.py's starting point")
     args = p.parse_args()
 
+    torch.manual_seed(args.seed)
     model = TSWhisper(args.model, device=args.device)
     if args.ckpt:
         missing, unexpected = model.load_state_dict(torch.load(args.ckpt, map_location=args.device), strict=False)

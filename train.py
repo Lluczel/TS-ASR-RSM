@@ -75,13 +75,18 @@ def main():
             return
 
     train_ds = TSASRDataset(load_manifest(args.train), tok, negative=args.negative, seed=args.seed)
+    # Reseeded every epoch (below), so each epoch's order depends only on (seed, epoch): a resumed run
+    # sees the same data as an uninterrupted one, and baseline and RSM see identical orders.
+    shuffle_gen = torch.Generator()
     loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, collate_fn=collate,
-                        num_workers=args.num_workers)
+                        num_workers=args.num_workers, generator=shuffle_gen)
     dev_records = load_manifest(args.dev)[: args.max_dev] if args.dev else None
 
     use_rsm = args.rsm_lambda > 0
     invocation_steps, log = 0, open(exp / "train_log.jsonl", "a")
     for epoch in range(start_epoch, args.epochs):
+        shuffle_gen.manual_seed(args.seed + epoch)
+        train_ds.set_epoch(epoch)
         model.train()
         model.whisper.eval()  # TS-Whisper keeps Whisper in eval mode (no dropout anyway)
         t0 = time.time()

@@ -41,7 +41,8 @@ class TSASRDataset(Dataset):
         self.records = records
         self.tok = tokenizer
         self.negative = negative
-        self.rng = random.Random(seed)
+        self.seed = seed
+        self.epoch = 0
         self.spk2xvec = {}
         for r in records:
             self.spk2xvec[r["target_spk"]] = r["target_xvec"]
@@ -49,6 +50,10 @@ class TSASRDataset(Dataset):
 
     def __len__(self):
         return len(self.records)
+
+    def set_epoch(self, epoch):
+        """Random negatives depend only on (seed, epoch, index), independent of workers and resumes."""
+        self.epoch = epoch
 
     def __getitem__(self, i):
         r = self.records[i]
@@ -64,7 +69,8 @@ class TSASRDataset(Dataset):
             neg_xvec = r["interf_xvec"]
         else:
             others = [s for s in self.spk2xvec if s not in (r["target_spk"], r["interf_spk"])]
-            neg_xvec = self.spk2xvec[self.rng.choice(others)]
+            rng = random.Random(f"{self.seed}-{self.epoch}-{i}")
+            neg_xvec = self.spk2xvec[rng.choice(others)]
 
         return {
             "mel": load_mel(r["audio_path"]),
