@@ -1,7 +1,8 @@
 # Getting started: TS-ASR with Reference-Swap Margin (RSM) training
 
-This guide turns [`docs/proposal.pdf`](proposal.pdf) into concrete steps. It assumes no prior
-speech-recognition experience.
+This guide turns the proposal into concrete steps. It assumes no prior speech-recognition experience.
+[`proposal_submitted.pdf`](proposal_submitted.pdf) is the version submitted for review;
+[`proposal_detailed.pdf`](proposal_detailed.pdf) describes the same plan in more detail and is the one this guide follows.
 
 ## 1. The task in one paragraph
 

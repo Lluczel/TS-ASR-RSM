@@ -3,7 +3,8 @@
 Target-speaker ASR on Libri2Mix (clean) with a reference-swap margin (RSM) loss on top of a
 Whisper-small + LoRA baseline (TS-Whisper, Ma et al. 2024).
 
-- Proposal: [`docs/proposal.pdf`](docs/proposal.pdf)
+- Proposal as submitted for review: [`docs/proposal_submitted.pdf`](docs/proposal_submitted.pdf)
+- Detailed proposal (same plan, with fuller motivation, method and related work): [`docs/proposal_detailed.pdf`](docs/proposal_detailed.pdf)
 - **Start here:** [`docs/GUIDE.md`](docs/GUIDE.md) — reading list, resources, and step-by-step plan
 
 Quick start (GPU recommended):
