@@ -33,7 +33,7 @@ $$
 | 项目 | 说明 |
 |---|---|
 | 源语音 | LibriSpeech：train-clean-100、dev-clean、test-clean（16 kHz，朗读语音） |
-| 混合方式 | 使用官方 Libri2Mix 元数据（说话人配对和增益），复现 `mix_clean`： $x = \operatorname{pad}(g_1 s_1) + \operatorname{pad}(g_2 s_2)$，即各源乘以增益后补零到较长源的长度再相加（"max" 模式），不加噪声 |
+| 混合方式 | 使用官方 Libri2Mix 元数据（说话人配对和增益），复现 `mix_clean`： $x = \mathrm{pad}(g_1 s_1) + \mathrm{pad}(g_2 s_2)$，即各源乘以增益后补零到较长源的长度再相加（"max" 模式），不加噪声 |
 | 说话人声纹 | SSL_for_multitalker 预提取的 512 维 x-vector，每个说话人一个（约 15 s 注册语音） |
 | 说话人重叠 | LibriSpeech 三个子集的说话人互不重叠，dev/test 上的说话人在训练中都没有出现过 |
 
