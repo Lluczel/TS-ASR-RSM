@@ -253,6 +253,7 @@ rsync -av <sunetid>@login.farmshare.stanford.edu:TS-ASR-RSM/exp/ ./exp/ --exclud
 | 任务一直 `PD (Priority)` | GPU 正被他人占用。缩短 `-t`，用 `sinfo` 查看是否有空闲节点 |
 | `already completed N epochs` | 这个 `NAME` 的实验已经跑完。要重跑，先删除 `exp/<NAME>` |
 | `salloc` 结束后忘记 `exit` | 会一直占用 GPU 配额，也会降低你后续任务的优先级 |
+| 训练正常，之后报 `FileNotFoundError: .../xvec/.../*.npy` 或找不到 wav | `/scratch` 会删除 90 天内未修改的文件；旧版 `download_data.sh` 解压时保留了压缩包里的旧时间戳，导致文件被立即清除。`git pull` 后删除缺失的目录（如 `$DATA/xvec`）并重新运行 `download_data.sh` |
 
 ## B. Google Colab
 
