@@ -2,7 +2,7 @@
 import argparse
 import json
 
-from tsasr.metrics import paired_bootstrap, summarize
+from tsasr.metrics import confusion_split, paired_bootstrap, summarize
 
 
 def load(path):
@@ -18,4 +18,5 @@ if __name__ == "__main__":
     args = p.parse_args()
     a, b = load(args.a), load(args.b)
     print(json.dumps({"A": summarize(a), "B": summarize(b),
-                      "B_minus_A": paired_bootstrap(a, b, args.n_boot)}, indent=2))
+                      "B_minus_A": paired_bootstrap(a, b, args.n_boot),
+                      "by_confusion": confusion_split(a, b, args.n_boot)}, indent=2))
