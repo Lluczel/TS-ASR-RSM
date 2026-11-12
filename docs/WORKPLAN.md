@@ -85,6 +85,18 @@ Run this only from the account that trained `<run>`, or after copying its checkp
 have a run's checkpoints, the owner of the run submits that one line, and C tracks that each final
 run is evaluated on test exactly once.
 
+T14/T15: `analyze.py` groups queries by gender pair, target-to-interferer ratio (TIR), and length,
+and prints reference-switch examples. It uses CPU only, so run it on a login node:
+```bash
+python analyze.py exp/<baseline>/dev-500.jsonl exp/<rsm>/dev-500.jsonl --speakers $DATA/LibriSpeech/SPEAKERS.TXT \
+  --librimix_metadata $DATA/LibriMix/metadata/Libri2Mix/libri2mix_dev-clean.csv --librispeech_dir $DATA/LibriSpeech \
+  --examples 5 --out analysis_dev.json
+```
+The TIR grouping needs the source flacs of that split. The dev-clean and test-clean flacs were purged
+from scratch in November. Before using `--librimix_metadata` on dev or test, Yufei re-downloads them:
+`cd $DATA && rm -rf LibriSpeech/dev-clean LibriSpeech/test-clean && ~/TS-ASR-RSM/scripts/download_data.sh .`
+For test (T15), use the T13 outputs, `libri2mix_test-clean.csv`, and same-seed baseline/RSM pairs.
+
 ## Parallel schedule at a glance
 ```
 Round 1 (T0 done):   A: T1        B: T2, T3, T5(CPU)     C: T4, T14(CPU)
