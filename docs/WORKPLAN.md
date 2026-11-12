@@ -85,17 +85,23 @@ Run this only from the account that trained `<run>`, or after copying its checkp
 have a run's checkpoints, the owner of the run submits that one line, and C tracks that each final
 run is evaluated on test exactly once.
 
-T14/T15: `analyze.py` groups queries by gender pair, target-to-interferer ratio (TIR), and length,
-and prints reference-switch examples. It uses CPU only, so run it on a login node:
+T14/T15: `analyze.py` reports corpus WER and confusion of the baseline (A) and RSM (B) per group of
+queries: same or different sex, target-to-interferer energy ratio (TIR), length ratio, and x-vector
+similarity of the two speakers. It also shows how each mixture's two outputs change when the reference
+is switched (correct, collapse to one speaker, or swapped), and prints reference-switch examples. Give
+one results file per seed for each system; seeds are pooled and paired by the `_s<seed>` run name. It
+uses CPU only, so run it on a login node:
 ```bash
-python analyze.py exp/<baseline>/dev-500.jsonl exp/<rsm>/dev-500.jsonl --speakers $DATA/LibriSpeech/SPEAKERS.TXT \
-  --librimix_metadata $DATA/LibriMix/metadata/Libri2Mix/libri2mix_dev-clean.csv --librispeech_dir $DATA/LibriSpeech \
-  --examples 5 --out analysis_dev.json
+R=/scratch/users/*/tsasr-results
+python analyze.py --data $DATA --a $R/*_baseline_1k_s*/dev-500.jsonl \
+  --b $R/*_rsm_l0.3_m0.5_1k_s*/dev-500.jsonl --examples 3 --out analysis/dev_1k.json
 ```
-The TIR grouping needs the source flacs of that split. The dev-clean and test-clean flacs were purged
-from scratch in November. Before using `--librimix_metadata` on dev or test, Yufei re-downloads them:
+`--data` locates `SPEAKERS.TXT`, the source flacs and the LibriMix metadata of the split. A grouping
+whose inputs are missing is skipped and the output says `SKIPPED`. The TIR grouping needs the source
+flacs, and the dev-clean and test-clean flacs were purged from scratch in November (`SPEAKERS.TXT` may
+be too). Before the final analysis, Yufei re-downloads them:
 `cd $DATA && rm -rf LibriSpeech/dev-clean LibriSpeech/test-clean && ~/TS-ASR-RSM/scripts/download_data.sh .`
-For test (T15), use the T13 outputs, `libri2mix_test-clean.csv`, and same-seed baseline/RSM pairs.
+For test (T15), pass the T13 outputs; `--data` then picks `libri2mix_test-clean.csv`.
 
 ## Parallel schedule at a glance
 ```
