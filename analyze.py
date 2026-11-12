@@ -12,12 +12,16 @@ For system A (baseline) and optionally B (RSM), each given as one results file p
    Seeds are pooled. The bootstrap resamples mixtures with all seeds of a mixture kept together, so its
    CI covers dev sampling only; the "per seed" column shows whether the change holds in every seed.
 2. Mixture outcomes under the reference switch. Each mixture is queried once per speaker:
-     correct   neither query confused: both outputs follow their reference
-     collapse  one query confused: both outputs transcribe the same speaker, so the reference was ignored
-     swapped   both confused: the outputs follow the references in reverse
+     no confusion  neither query confused: both outputs follow their reference
+     collapse      one query confused: both outputs transcribe the same speaker, so the reference was ignored
+     swapped       both confused: the outputs follow the references in reverse
    and, for collapses, how often the speaker both outputs follow is the louder / the longer one.
-3. --examples N: N reference-switch examples (first seed) for each of "A wrong, B correct",
-   "A correct, B wrong" and "both wrong", drawn at random, with the size of each group.
+3. Output checks: confusions whose output is also far from the other speaker (WER vs. other >= 50%),
+   which the confusion test (WER vs. other < WER vs. reference) can count when an output is garbled, and
+   runaway outputs (more than twice the reference's words, e.g. repetition loops) with their share of all
+   word errors, since a single one can move corpus WER by about a point.
+4. --examples N: N reference-switch examples (first seed) for each of "A confused, B not",
+   "B confused, A not" and "both confused", drawn at random, with the size of each group.
 
   python analyze.py --data $DATA --a R/*_baseline_1k_s*/dev-500.jsonl \
       --b R/*_rsm_l0.3_m0.5_1k_s*/dev-500.jsonl --examples 3 --out analysis/dev_1k.json
@@ -37,12 +41,15 @@ from pathlib import Path
 
 import numpy as np
 
-from tsasr.metrics import paired_bootstrap, query_key, summarize
+from tsasr.metrics import normalize, paired_bootstrap, query_key, summarize
 
 TIR_EDGES = (-3.0, 3.0)        # dB, from the target's side
-LEN_RATIO_EDGES = (0.67, 1.5)  # target words / interferer words
+LEN_RATIO = 1.5               # target vs. interferer words; shorter and longer bins mirror each other
+WEAK_CONFUSION_WER = 0.5      # a confused output at least this far from the other speaker is 'weak'
+RUNAWAY_FACTOR = 2            # an output with more than this many times the reference's words
+MAX_EXAMPLE_WORDS = 60        # printed examples are cut here; --out keeps the full outputs
 SPLIT_DIRS = {"train": "train-clean-100", "dev": "dev-clean", "test": "test-clean"}
-EXAMPLE_GROUPS = ("A wrong, B correct", "A correct, B wrong", "both wrong")
+EXAMPLE_GROUPS = ("A confused, B not", "B confused, A not", "both confused")
 
 
 def read_jsonl(path):
@@ -120,9 +127,11 @@ def attributes(records, sex, energy, cos):
             a["tir_db"] = 10 * np.log10(e[r["target_spk"]] / e[r["interf_spk"]])
             a["tir"] = bin3(a["tir_db"], TIR_EDGES,
                             ("target quieter (< -3 dB)", "within ±3 dB", "target louder (> +3 dB)"))
-        a["len_ratio"] = n_words(r["text"]) / n_words(r["interf_text"])
-        a["length"] = bin3(a["len_ratio"], LEN_RATIO_EDGES,
-                           ("target shorter (< 0.67x words)", "similar length", "target longer (> 1.5x words)"))
+        t, i = n_words(r["text"]), n_words(r["interf_text"])
+        a["len_ratio"] = t / i
+        # Exact comparisons, so a query and its mixture partner always land in mirrored bins.
+        a["length"] = ("target shorter (< 1/1.5x words)" if LEN_RATIO * t < i else
+                       "target longer (> 1.5x words)" if t > LEN_RATIO * i else "similar length")
         if cos:
             c, (lo, hi) = cos[query_key(r)], cos_edges
             a["xvec_cos"] = bin3(c, (lo, hi), (f"least similar third (< {lo:.3f})", "middle third",
@@ -134,7 +143,7 @@ def attributes(records, sex, energy, cos):
 GROUP_ORDER = {
     "gender": ("same sex", "different sex"),
     "tir": ("target quieter (< -3 dB)", "within ±3 dB", "target louder (> +3 dB)"),
-    "length": ("target shorter (< 0.67x words)", "similar length", "target longer (> 1.5x words)"),
+    "length": ("target shorter (< 1/1.5x words)", "similar length", "target longer (> 1.5x words)"),
 }
 
 
@@ -186,7 +195,7 @@ def mixture_outcomes(runs, attrs):
             by_mix[r["mixture_id"]].append(r)
         for qs in by_mix.values():
             assert len(qs) == 2, "every mixture needs both of its queries"
-            outcome = ("correct", "collapse", "swapped")[sum(q["confused"] for q in qs)]
+            outcome = ("no_confusion", "collapse", "swapped")[sum(q["confused"] for q in qs)]
             counts[outcome] += 1
             if outcome == "collapse":
                 followed = attrs[query_key(next(q for q in qs if not q["confused"]))]
@@ -195,11 +204,25 @@ def mixture_outcomes(runs, attrs):
                         decided[name] += 1
                         toward[name] += x > 0
     n = sum(counts.values())
-    out = {"mixtures": n // len(runs), **{k: counts[k] / n for k in ("correct", "collapse", "swapped")}}
+    out = {"mixtures": n // len(runs), **{k: counts[k] / n for k in ("no_confusion", "collapse", "swapped")}}
     for name in ("longer", "louder"):
         if decided[name]:
             out[f"collapse_to_{name}"] = toward[name] / decided[name]
     return out
+
+
+def output_checks(runs):
+    """Pooled over seeds: weak confusions and runaway outputs (see the module docstring)."""
+    res = [r for rs in runs for r in rs]
+    confused = [r for r in res if r["confused"]]
+    runaway = [r for r in res if len(normalize(r["hyp"]).split()) > RUNAWAY_FACTOR * max(r["ref_words"], 1)]
+    errors = sum(r["errors"] for r in res)
+    return {"queries": len(res) // len(runs), "confusions": len(confused) / len(runs),
+            "weak_confusions": sum(r["wer_interf"] >= WEAK_CONFUSION_WER for r in confused) / len(runs),
+            "runaway_outputs": len(runaway) / len(runs),
+            "runaway_share_of_errors": sum(r["errors"] for r in runaway) / max(errors, 1),
+            "corpus_wer_without_runaway": (errors - sum(r["errors"] for r in runaway))
+                                          / max(sum(r["ref_words"] for r in res), 1)}
 
 
 def switch_examples(A, B, attrs, n, seed=0):
@@ -308,6 +331,8 @@ def main():
     tables = {f: group_table(runs_a, runs_b, attrs, f, args.n_boot) for f in factors}
 
     pct = lambda x: f"{100 * x:.2f}"
+    cut = lambda t: t if len(t.split()) <= MAX_EXAMPLE_WORDS else \
+        " ".join(t.split()[:MAX_EXAMPLE_WORDS]) + f" ... [{len(t.split())} words]"
     delta = lambda x, c: f"{100 * x:+.2f} [{100 * c[0]:+.2f}, {100 * c[1]:+.2f}]"
     print("\nCorpus WER and confusion (%). Δ = B - A in points; CI from the paired bootstrap over mixtures. "
           "'share' = fraction of A's confusions that fall in the group.")
@@ -331,17 +356,27 @@ def main():
 
     outcomes = {name: mixture_outcomes(runs, attrs) for name, runs in (("A", runs_a), ("B", runs_b)) if runs}
     print("\n### Mixture outcomes under the reference switch (% of mixtures, all seeds)\n")
-    print("| system | mixtures | correct | collapse | swapped | collapse to longer | collapse to louder |")
+    print("| system | mixtures | no confusion | collapse | swapped | collapse to longer | collapse to louder |")
     print("|---|---|---|---|---|---|---|")
     for name, o in outcomes.items():
         opt = lambda k: pct(o[k]) if k in o else "--"
-        print(f"| {name} | {o['mixtures']} | {pct(o['correct'])} | {pct(o['collapse'])} | {pct(o['swapped'])} | "
+        print(f"| {name} | {o['mixtures']} | {pct(o['no_confusion'])} | {pct(o['collapse'])} | {pct(o['swapped'])} | "
               f"{opt('collapse_to_longer')} | {opt('collapse_to_louder')} |")
+
+    checks = {name: output_checks(runs) for name, runs in (("A", runs_a), ("B", runs_b)) if runs}
+    print(f"\n### Output checks (per seed, averaged over seeds)\n\nweak: confused, but WER vs. the other "
+          f"speaker >= {100 * WEAK_CONFUSION_WER:.0f}%. runaway: more than {RUNAWAY_FACTOR}x the reference's "
+          "words.\n")
+    print("| system | confusions | weak confusions | runaway outputs | share of word errors | "
+          "WER without runaway |\n|---|---|---|---|---|---|")
+    for name, c in checks.items():
+        print(f"| {name} | {c['confusions']:.1f} | {c['weak_confusions']:.1f} | {c['runaway_outputs']:.1f} | "
+              f"{pct(c['runaway_share_of_errors'])} | {pct(c['corpus_wer_without_runaway'])} |")
 
     counts, examples = ({}, {})
     if args.examples and runs_b:
         counts, examples = switch_examples(runs_a[0], runs_b[0], attrs, args.examples)
-        print(f"\n### Reference-switch examples (seed {seeds[0]}; mixtures per group: "
+        print(f"\n### Reference-switch examples ({'seed ' + str(seeds[0]) if seeds[0] is not None else 'first A/B pair'}; mixtures per group: "
               + ", ".join(f"{g} {c}" for g, c in counts.items()) + ")")
         for g, mixes in examples.items():
             for mid, qs in mixes:
@@ -355,14 +390,14 @@ def main():
                           f"  - reference text: {ra['text']}\n  - other speaker: {ra['interf_text']}")
                     for name, r in (("A", ra), ("B", rb)):
                         print(f"  - {name} (WER vs. reference {pct(r['wer_target'])}, vs. other "
-                              f"{pct(r['wer_interf'])}){' CONFUSED' if r['confused'] else ''}: {r['hyp']}")
+                              f"{pct(r['wer_interf'])}){' CONFUSED' if r['confused'] else ''}: {cut(r['hyp'])}")
 
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         keep = ("target_spk", "text", "interf_text", "hyp", "wer_target", "wer_interf", "confused")
         Path(args.out).write_text(json.dumps({
             "a": args.a, "b": args.b, "seeds": seeds, "skipped": skipped, "groups": tables,
-            "outcomes": outcomes, "example_counts": counts,
+            "outcomes": outcomes, "output_checks": checks, "example_counts": counts,
             "examples": {g: [{"mixture_id": m, "queries": [{"A": {k: ra[k] for k in keep},
                                                             "B": {k: rb[k] for k in keep}} for ra, rb in qs]}
                              for m, qs in mixes] for g, mixes in examples.items()}}, indent=2))
