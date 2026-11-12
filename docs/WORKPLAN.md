@@ -1,0 +1,111 @@
+# Work plan after the milestone (for teammates and their Claude sessions)
+
+This file says who runs which GPU job and when it may start. If you are a Claude session helping a
+teammate, read this whole file and `CLAUDE.md` before you suggest or run anything. The plan follows
+`docs/RESULTS_1k.md` §8. The code it needs is in PR #3 and PR #4.
+
+## Roles
+Fill in once the team agrees. Each person uses their own initials as the run-name prefix (`<who>`).
+
+| Role | Person | `<who>` | Focus |
+|---|---|---|---|
+| A | _TBD_ | _TBD_ | 1k seed 1, λ sweep, 5k baseline |
+| B | Yufei Liu (owns the shared data) | `yl` | 1k seed 2, random-negative ablation, 5k data, 5k RSM(0.3,0.5) |
+| C | _TBD_ | _TBD_ | margin sweep, final candidate on 5k, all test evaluation, analysis code, result tables |
+
+B is Yufei because 5k data must go in the shared directory `/scratch/users/liuyufei/tsasr-data`,
+which only Yufei can write. Change the other rows freely, but keep every task below assigned to
+exactly one person.
+
+## Rules (from the proposal; do not change without the team)
+1. **No duplicates.** Submit only the tasks assigned to your role. Before submitting, post the task ID
+   and run names in the group chat. Run names are unique (`<who>_<system>_<1k|5k>_s<seed>`), so if
+   `exp/<name>` already exists for someone, do not submit it again.
+2. **Dev only for choices.** λ, m, epochs, and the final setting are chosen on dev. Only C runs test
+   (T13), once per final system, after T11 is done.
+3. **Same pipeline for every run.** Always submit through `scripts/farmshare/submit_phase.sh`. It uses
+   `--amp` (bf16) and chains `select_eval.sbatch`, which picks the epoch by WER on the 400 selection
+   queries and writes the full-dev results. Do not pass other flags.
+4. **GitHub:** code changes go on a branch and then a PR. Never push to `main`.
+5. **Report only numbers we ran.** Use the outputs in `exp/`, never estimates.
+6. Always `DRY=1` first, check the printed names, then submit for real.
+
+## Setup each person does once (after PR #3 and PR #4 are merged)
+```bash
+cd ~/TS-ASR-RSM && git checkout main && git pull && mkdir -p logs
+export DATA=/scratch/users/liuyufei/tsasr-data     # shared data (read-only for A and C)
+ls $DATA/manifests                                 # must list train-1000, dev-500, test-3000
+```
+`submit_phase.sh` passes `--export=ALL`, so `DATA` reaches the job. If `ls` says "Permission denied",
+Yufei runs:
+`chmod g+x,o+x /scratch/users/liuyufei && chmod -R g+rX,o+rX /scratch/users/liuyufei/tsasr-data`.
+
+### Sharing results (each person, after each run finishes)
+C has to read every run in one place. Each person publishes the small result files (not the `.pt`
+checkpoints) to their own scratch, readable by the others:
+```bash
+R=/scratch/users/$USER/tsasr-results; mkdir -p $R && chmod g+x,o+x /scratch/users/$USER $R
+rsync -a --exclude '*.pt' --exclude '*.tmp' ~/TS-ASR-RSM/exp/<run name> $R/ && chmod -R g+rX,o+rX $R
+```
+C then summarizes, for example:
+`python summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`
+
+## Tasks and dependencies
+A task can start once every task in its "after" column is done. "Done" means `exp/<run>/dev-500.jsonl`
+exists, so `select_eval` finished, and the results were published as above.
+
+| ID | Who | Task | After | GPU | Command |
+|---|---|---|---|---|---|
+| T0 | all | Review and merge PR #3, then PR #4; setup above | – | – | – |
+| T1 | A | 1k seed 1: baseline + RSM(0.3, 0.5) | T0 | ~40 min | `SEEDS=1 ./scripts/farmshare/submit_phase.sh seeds <who>` |
+| T2 | B | 1k seed 2: baseline + RSM(0.3, 0.5) | T0 | ~40 min | `SEEDS=2 ./scripts/farmshare/submit_phase.sh seeds yl` |
+| T3 | B | 1k random-negative ablation (seed 1) | T0 | ~20 min | `./scripts/farmshare/submit_phase.sh random yl` |
+| T4 | C | 1k margin sweep: λ=0.3, m ∈ {1.0, 2.0}, seed 1 | T0 | ~40 min | `./scripts/farmshare/submit_phase.sh margin <who>` |
+| T5 | B | Generate 5k training data (login node, CPU, in tmux) | T0 | 0 | `NTRAIN=5000 ./scripts/farmshare/prepare_data.sh` |
+| T6 | C | Summarize 1k seeds and margins; post the tables; group picks **M** | T1, T2, T4 | – | `summarize_runs.py ... --baseline baseline_1k` |
+| T7 | A | 1k λ=0.1 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l0.1_m<M> 0.1 <M> 1` |
+| T8 | C | 1k λ=1.0 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l1.0_m<M> 1.0 <M> 1` |
+| T9 | C | Summarize all 1k runs; group picks final setting **F** = (λ_F, m_F) and at most one runner-up **G** | T3, T7, T8 | – | as T6 |
+| T10a | A | 5k baseline, seed 1 | T5, T9 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> baseline 0 0.5 1` |
+| T10b | B | 5k RSM(0.3, 0.5), seed 1 | T5, T9 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single yl rsm_l0.3_m0.5 0.3 0.5 1` |
+| T10c | C | 5k F (and G if chosen), seed 1. Skip F if F = (0.3, 0.5), since T10b covers it | T5, T9 | ~1.5–3 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> rsm_l<λ_F>_m<m_F> <λ_F> <m_F> 1` |
+| T11 | C | Summarize 5k seed 1; group confirms F (or switches to G) | T10a–c | – | `summarize_runs.py ... --baseline baseline_5k` |
+| T12a | A | 5k baseline + F, seed 2 | T11 | ~3 h | `single` twice, seed `2` |
+| T12b | B | 5k baseline + F, seed 3 | T11 | ~3 h | `single` twice, seed `3` |
+| T13 | C | **Test**: evaluate each final 5k run (baseline and F, seeds 1–3) once on `test-3000` | T12a, T12b | ~1 h | below |
+| T14 | C | Analysis code: same/different gender, energy gap, length gap; reference-switch examples (branch + PR) | T0 (CPU, any time) | – | – |
+| T15 | C | Final tables and figures (dev and test, mean ± std over 3 seeds, bootstrap) | T13, T14 | – | – |
+| T16 | all | Final report: A writes method and sweeps, B data and 5k runs, C results and analysis | T15 | – | – |
+
+T13: for each final run, use the epoch already chosen on dev (`summarize_runs.py --best exp/<run>`):
+```bash
+sbatch --export=ALL,DATA=$DATA,NAME=<run>,CKPT=$(python summarize_runs.py --best exp/<run>),SPLIT=test-3000 scripts/farmshare/eval.sbatch
+```
+Run this only from the account that trained `<run>`, or after copying its checkpoint. If C does not
+have a run's checkpoints, the owner of the run submits that one line, and C tracks that each final
+run is evaluated on test exactly once.
+
+## Parallel schedule at a glance
+```
+Round 1 (T0 done):   A: T1        B: T2, T3, T5(CPU)     C: T4, T14(CPU)
+Round 2 (T6 done):   A: T7        B: T5 continues        C: T8
+Round 3 (T9 done):   A: T10a      B: T10b                C: T10c
+Round 4 (T11 done):  A: T12a      B: T12b                C: T14/T15 prep
+Round 5 (T12 done):  C: T13 → T15 → everyone: T16
+```
+GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the Slurm queue.
+
+## Status
+Update this list in a PR, or in the group chat, when a task is done.
+- [ ] T0  - [ ] T1  - [ ] T2  - [ ] T3  - [ ] T4  - [ ] T5  - [ ] T6  - [ ] T7  - [ ] T8
+- [ ] T9  - [ ] T10a - [ ] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
+- [ ] T14 - [ ] T15 - [ ] T16
+
+## Notes for Claude sessions
+- Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
+  a specific task ID from this file that is assigned to their role and whose dependencies are done.
+- When a teammate asks "what should I do next?", find their role, list the tasks whose dependencies
+  are done and that are not yet in the status list, and give the exact command with their `<who>`.
+- The pilot runs from the milestone (seed 42) count as a third 1k seed only if their names follow
+  `<who>_<system>_1k_s42` and their results are published. Otherwise compare the new seeds 1 and 2.
+- Never select anything on `test-3000`. `select_eval.sbatch` refuses test splits on purpose.
