@@ -66,8 +66,8 @@ exists, so `select_eval` finished, and the results were published as above.
 | T7 | A | 1k λ=0.1 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l0.1_m<M> 0.1 <M> 1` |
 | T8 | C | 1k λ=1.0 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l1.0_m<M> 1.0 <M> 1` |
 | T9 | C | Summarize all 1k runs; group picks final setting **F** = (λ_F, m_F) and at most one runner-up **G** | T3, T7, T8 | – | as T6 |
-| T10a | A | 5k baseline, seed 1 | T5, T9 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> baseline 0 0.5 1` |
-| T10b | B | 5k RSM(0.3, 0.5), seed 1 | T5, T9 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single yl rsm_l0.3_m0.5 0.3 0.5 1` |
+| T10a | A | 5k baseline, seed 1 | T5 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> baseline 0 0.5 1` |
+| T10b | B | 5k RSM(0.3, 0.5), seed 1 | T5 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single yl rsm_l0.3_m0.5 0.3 0.5 1` |
 | T10c | C | 5k F (and G if chosen), seed 1. Skip F if F = (0.3, 0.5), since T10b covers it | T5, T9 | ~1.5–3 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> rsm_l<λ_F>_m<m_F> <λ_F> <m_F> 1` |
 | T11 | C | Summarize 5k seed 1; group confirms F (or switches to G) | T10a–c | – | `summarize_runs.py ... --baseline baseline_5k` |
 | T12a | A | 5k baseline + F, seed 2 | T11 | ~3 h | `single` twice, seed `2` |
@@ -76,6 +76,29 @@ exists, so `select_eval` finished, and the results were published as above.
 | T14 | C | Analysis code: same/different gender, energy gap, length gap; reference-switch examples (branch + PR) | T0 (CPU, any time) | – | – |
 | T15 | C | Final tables and figures (dev and test, mean ± std over 3 seeds, bootstrap) | T13, T14 | – | – |
 | T16 | all | Final report: A writes method and sweeps, B data and 5k runs, C results and analysis | T15 | – | – |
+
+### Purpose of each task
+- **T0**: everyone runs the same merged code and reads the same shared data.
+- **T1, T2**: repeat baseline vs RSM(0.3, 0.5) on new seeds, to check that the 1k gain is stable and
+  not one lucky run (seed 42 was the milestone pilot).
+- **T3**: ablation. Negatives from a random speaker instead of the other speaker in the same mixture,
+  to test whether the in-mixture interferer is what makes RSM work.
+- **T4**: margin sweep at λ=0.3, to see how sensitive RSM is to m and to choose M.
+- **T5**: build the larger 5k training set for the final experiments.
+- **T6**: first decision point. Compare seeds and margins on dev and fix M.
+- **T7, T8**: λ sweep at m=M (weaker and stronger RSM), to see how sensitive RSM is to λ.
+- **T9**: second decision point. Choose the final setting F (and at most one runner-up G) on dev.
+- **T10a, T10b**: 5k baseline vs 5k RSM(0.3, 0.5), seed 1. Tests whether the gain holds with 5× more
+  training data. Both settings are fixed in advance, so they do not depend on F and may start once T5
+  is done.
+- **T10c**: 5k run of F (and G), when F is not (0.3, 0.5).
+- **T11**: confirm F on 5k dev before spending more GPU on seeds.
+- **T12a, T12b**: seeds 2 and 3 of the final 5k baseline and F, for mean ± std over 3 seeds.
+- **T13**: the only test-set evaluation, once per final run, with the epoch chosen on dev. Gives the
+  unbiased numbers for the report.
+- **T14**: analysis code. Where RSM helps (gender pair, loudness gap, length gap) and qualitative
+  reference-switch examples.
+- **T15**: final tables and figures. **T16**: final report.
 
 T13: for each final run, use the epoch already chosen on dev (`summarize_runs.py --best exp/<run>`):
 ```bash
@@ -89,7 +112,7 @@ run is evaluated on test exactly once.
 ```
 Round 1 (T0 done):   A: T1        B: T2, T3, T5(CPU)     C: T4, T14(CPU)
 Round 2 (T6 done):   A: T7        B: T5 continues        C: T8
-Round 3 (T9 done):   A: T10a      B: T10b                C: T10c
+Round 3 (T9 done):   A: T10a      B: T10b (both may start after T5)   C: T10c
 Round 4 (T11 done):  A: T12a      B: T12b                C: T14/T15 prep
 Round 5 (T12 done):  C: T13 → T15 → everyone: T16
 ```
