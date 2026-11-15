@@ -5,13 +5,13 @@ teammate, read this whole file and `CLAUDE.md` before you suggest or run anythin
 `docs/RESULTS_1k.md` §8. The code it needs is in PR #3 and PR #4.
 
 ## Roles
-Fill in once the team agrees. Each person uses their own initials as the run-name prefix (`<who>`).
+Agreed by the team. Each person uses their own initials as the run-name prefix (`<who>`).
 
 | Role | Person | `<who>` | Focus |
 |---|---|---|---|
-| A | _TBD_ | _TBD_ | 1k seed 1, λ sweep, 5k baseline |
+| A | Joye Zhou | `jz` | 1k seed 1, λ sweep, 5k baseline |
 | B | Yufei Liu (owns the shared data) | `yl` | 1k seed 2, random-negative ablation, 5k data, 5k RSM(0.3,0.5) |
-| C | _TBD_ | _TBD_ | margin sweep, final candidate on 5k, all test evaluation, analysis code, result tables |
+| C | Minglang Zhou | `mz` | margin sweep, final candidate on 5k, all test evaluation, analysis code, result tables |
 
 B is Yufei because 5k data must go in the shared directory `/scratch/users/liuyufei/tsasr-data`,
 which only Yufei can write. Change the other rows freely, but keep every task below assigned to
@@ -97,9 +97,23 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
-- [ ] T0  - [ ] T1  - [ ] T2  - [ ] T3  - [ ] T4  - [ ] T5  - [ ] T6  - [ ] T7  - [ ] T8
+- [x] T0  - [ ] T1  - [x] T2  - [x] T3  - [ ] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
 - [ ] T9  - [ ] T10a - [ ] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [ ] T14 - [ ] T15 - [ ] T16
+
+### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
+Source: `summarize_runs.py exp/yl_*_1k_s* --baseline baseline_1k`; files in
+`/scratch/users/liuyufei/tsasr-results`.
+
+| run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
+|---|---|---|---|---|---|---|
+| yl_baseline_1k_s2 | 9 | 23.47 | 24.01 | 27.22 | 9.00 | 0.72 |
+| yl_rsm_l0.3_m0.5_1k_s2 | 6 | 20.54 | 21.02 | 24.09 | 5.80 | 1.84 |
+| yl_rsm_l0.3_m0.5_rand_1k_s1 | 8 | 30.59 | 30.55 | 34.97 | 14.60 | 2.29 |
+
+Paired bootstrap, RSM(0.3, 0.5) minus baseline, seed 2 (points): ΔWER −2.99 [−4.85, −1.16],
+Δconfusion −3.20 [−4.90, −1.50], ΔWER on queries neither system confuses +0.00 [−0.83, +0.87].
+The random-negative run (seed 1) waits for `jz_baseline_1k_s1` (T1) for a same-seed comparison.
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
