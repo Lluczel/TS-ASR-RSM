@@ -121,11 +121,11 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [ ] T1  - [x] T2  - [x] T3  - [ ] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
-- [ ] T9  - [ ] T10a - [ ] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
+- [ ] T9  - [ ] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [ ] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
-Source: `summarize_runs.py exp/yl_*_1k_s* --baseline baseline_1k`; files in
+1k source: `summarize_runs.py exp/yl_*_1k_s* --baseline baseline_1k`; files in
 `/scratch/users/liuyufei/tsasr-results`.
 
 | run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
@@ -137,6 +137,16 @@ Source: `summarize_runs.py exp/yl_*_1k_s* --baseline baseline_1k`; files in
 Paired bootstrap, RSM(0.3, 0.5) minus baseline, seed 2 (points): ΔWER −2.99 [−4.85, −1.16],
 Δconfusion −3.20 [−4.90, −1.50], ΔWER on queries neither system confuses +0.00 [−0.83, +0.87].
 The random-negative run (seed 1) waits for `jz_baseline_1k_s1` (T1) for a same-seed comparison.
+
+5k (T10b, and the baseline half of T12b). Source: `summarize_runs.py exp/yl_*_5k_s*`.
+
+| run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
+|---|---|---|---|---|---|---|
+| yl_baseline_5k_s3 | 9 | 14.85 | 15.86 | 18.05 | 4.70 | 2.10 |
+| yl_rsm_l0.3_m0.5_5k_s1 | 6 | 14.15 | 15.17 | 16.93 | 3.80 | 3.48 |
+
+These two runs use different seeds, so there is no paired comparison yet. The same-seed baseline for
+`yl_rsm_l0.3_m0.5_5k_s1` is `jz_baseline_5k_s1` (T10a).
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
