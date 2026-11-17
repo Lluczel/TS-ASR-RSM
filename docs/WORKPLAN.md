@@ -120,23 +120,32 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
-- [x] T0  - [ ] T1  - [x] T2  - [x] T3  - [ ] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
+- [x] T0  - [ ] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
 - [ ] T9  - [ ] T10a - [ ] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [ ] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
-Source: `summarize_runs.py exp/yl_*_1k_s* --baseline baseline_1k`; files in
-`/scratch/users/liuyufei/tsasr-results`.
+Source: `summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`; files in
+`/scratch/users/liuyufei/tsasr-results` (yl) and `/scratch/users/mlzhou/tsasr-results` (mz).
+`gap` is the mean dev score gap q(y_i | x, r_i) − q(y_i | x, r_j) at the selected epoch, in nats/token.
 
 | run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
 |---|---|---|---|---|---|---|
 | yl_baseline_1k_s2 | 9 | 23.47 | 24.01 | 27.22 | 9.00 | 0.72 |
 | yl_rsm_l0.3_m0.5_1k_s2 | 6 | 20.54 | 21.02 | 24.09 | 5.80 | 1.84 |
 | yl_rsm_l0.3_m0.5_rand_1k_s1 | 8 | 30.59 | 30.55 | 34.97 | 14.60 | 2.29 |
+| mz_rsm_l0.3_m1.0_1k_s1 | 7 | 20.66 | 20.96 | 25.34 | 6.30 | 3.85 |
+| mz_rsm_l0.3_m2.0_1k_s1 | 8 | 22.43 | 24.92 | 29.51 | 8.40 | 4.15 |
 
 Paired bootstrap, RSM(0.3, 0.5) minus baseline, seed 2 (points): ΔWER −2.99 [−4.85, −1.16],
 Δconfusion −3.20 [−4.90, −1.50], ΔWER on queries neither system confuses +0.00 [−0.83, +0.87].
 The random-negative run (seed 1) waits for `jz_baseline_1k_s1` (T1) for a same-seed comparison.
+
+Margin sweep (T4, seed 1), m=2.0 minus m=1.0 (`compare.py`, points): ΔWER +3.97 [+1.37, +7.16],
+Δconfusion +2.10 [+0.60, +3.60], ΔWER on queries neither run confuses +0.02 [−0.83, +0.89]; only
+m=1.0 confused 23 queries, only m=2.0 44, both 40. At seed 1, m=2.0 is worse than m=1.0, and the whole
+difference comes from confusions. A larger mean gap did not mean fewer confusions (m=2.0 has the largest
+gap). The comparison with the seed-1 baseline and m=0.5 waits for T1; M is chosen in T6.
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
