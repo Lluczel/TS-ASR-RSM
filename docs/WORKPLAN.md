@@ -121,11 +121,11 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [ ] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
-- [ ] T9  - [ ] T10a - [ ] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
+- [ ] T9  - [ ] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [ ] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
-Source: `summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`; files in
+1k source: `summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`; files in
 `/scratch/users/liuyufei/tsasr-results` (yl) and `/scratch/users/mlzhou/tsasr-results` (mz).
 `gap` is the mean dev score gap q(y_i | x, r_i) − q(y_i | x, r_j) at the selected epoch, in nats/token.
 
@@ -146,6 +146,16 @@ Margin sweep (T4, seed 1), m=2.0 minus m=1.0 (`compare.py`, points): ΔWER +3.97
 m=1.0 confused 23 queries, only m=2.0 44, both 40. At seed 1, m=2.0 is worse than m=1.0, and the whole
 difference comes from confusions. A larger mean gap did not mean fewer confusions (m=2.0 has the largest
 gap). The comparison with the seed-1 baseline and m=0.5 waits for T1; M is chosen in T6.
+
+5k (T10b, and the baseline half of T12b). Source: `summarize_runs.py exp/yl_*_5k_s*`.
+
+| run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
+|---|---|---|---|---|---|---|
+| yl_baseline_5k_s3 | 9 | 14.85 | 15.86 | 18.05 | 4.70 | 2.10 |
+| yl_rsm_l0.3_m0.5_5k_s1 | 6 | 14.15 | 15.17 | 16.93 | 3.80 | 3.48 |
+
+These two runs use different seeds, so there is no paired comparison yet. The same-seed baseline for
+`yl_rsm_l0.3_m0.5_5k_s1` is `jz_baseline_5k_s1` (T10a).
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
