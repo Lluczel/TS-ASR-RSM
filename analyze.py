@@ -19,7 +19,8 @@ For system A (baseline) and optionally B (RSM), each given as one results file p
 3. Output checks: confusions whose output is also far from the other speaker (WER vs. other >= 50%),
    which the confusion test (WER vs. other < WER vs. reference) can count when an output is garbled, and
    runaway outputs (more than twice the reference's words, e.g. repetition loops) with their share of all
-   word errors, since a single one can move corpus WER by about a point.
+   word errors, since a single one can move corpus WER by about a point, and the corpus WER of the
+   remaining queries (runaway queries left out of both errors and reference words).
 4. --examples N: N reference-switch examples (first seed) for each of "A confused, B not",
    "B confused, A not" and "both confused", drawn at random, with the size of each group.
 
@@ -217,12 +218,14 @@ def output_checks(runs):
     confused = [r for r in res if r["confused"]]
     runaway = [r for r in res if len(normalize(r["hyp"]).split()) > RUNAWAY_FACTOR * max(r["ref_words"], 1)]
     errors = sum(r["errors"] for r in res)
+    runaway_ids = {id(r) for r in runaway}
+    rest = [r for r in res if id(r) not in runaway_ids]
     return {"queries": len(res) // len(runs), "confusions": len(confused) / len(runs),
             "weak_confusions": sum(r["wer_interf"] >= WEAK_CONFUSION_WER for r in confused) / len(runs),
             "runaway_outputs": len(runaway) / len(runs),
             "runaway_share_of_errors": sum(r["errors"] for r in runaway) / max(errors, 1),
-            "corpus_wer_without_runaway": (errors - sum(r["errors"] for r in runaway))
-                                          / max(sum(r["ref_words"] for r in res), 1)}
+            "corpus_wer_other_queries": sum(r["errors"] for r in rest)
+                                        / max(sum(r["ref_words"] for r in rest), 1)}
 
 
 def switch_examples(A, B, attrs, n, seed=0):
@@ -367,11 +370,11 @@ def main():
     print(f"\n### Output checks (per seed, averaged over seeds)\n\nweak: confused, but WER vs. the other "
           f"speaker >= {100 * WEAK_CONFUSION_WER:.0f}%. runaway: more than {RUNAWAY_FACTOR}x the reference's "
           "words.\n")
-    print("| system | confusions | weak confusions | runaway outputs | share of word errors | "
-          "WER without runaway |\n|---|---|---|---|---|---|")
+    print("| system | confusions | weak confusions | runaway outputs | runaway share of word errors | "
+          "WER on other queries |\n|---|---|---|---|---|---|")
     for name, c in checks.items():
         print(f"| {name} | {c['confusions']:.1f} | {c['weak_confusions']:.1f} | {c['runaway_outputs']:.1f} | "
-              f"{pct(c['runaway_share_of_errors'])} | {pct(c['corpus_wer_without_runaway'])} |")
+              f"{pct(c['runaway_share_of_errors'])} | {pct(c['corpus_wer_other_queries'])} |")
 
     counts, examples = ({}, {})
     if args.examples and runs_b:
