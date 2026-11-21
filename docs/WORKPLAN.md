@@ -140,7 +140,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
 - [ ] T9  - [x] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
-- [ ] T14 - [ ] T15 - [ ] T16
+- [x] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
 1k source: `summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`; files in
@@ -166,8 +166,30 @@ Paired bootstrap, RSM(0.3, 0.5) minus baseline (points):
 
 Both seeds favour RSM, and in both the whole gain comes from fewer confusions. RSM lands at 21–23% WER
 on both seeds, while the baseline varies more (24.01 vs 29.83). The random-negative run (seed 1,
-30.55 / 14.60) is close to the seed-1 baseline (29.83 / 14.10) in points; no bootstrap was run for this
-pair yet.
+30.55 / 14.60) is no different from the seed-1 baseline (29.83 / 14.10): random negatives minus
+baseline, ΔWER +0.72 [−1.49, +2.94], Δconfusion +0.50 [−1.40, +2.40] (`compare.py`). At the same seed,
+same-mixture negatives give ΔWER −7.21, so the gain needs the in-mixture interferer as the negative (T3).
+
+1k analysis, baseline vs RSM(0.3, 0.5), seeds 1 and 2 pooled (`analyze.py`, T14; 1,000 queries per
+seed; output in `~/TS-ASR-RSM/analysis/dev_1k_s1s2.json` on yl's account). `share` = fraction of the
+baseline's confusions in the group. WER / confusion in %, Δ in points with the paired-bootstrap 95% CI.
+
+| group | queries | share | WER A → B | ΔWER [95% CI] | conf. A → B | Δconf. per seed |
+|---|---|---|---|---|---|---|
+| all queries | 1000 | 100.0 | 26.92 → 21.82 | −5.10 [−6.70, −3.56] | 11.55 → 6.75 | −6.4 / −3.2 |
+| same sex | 476 | 92.6 | 40.16 → 28.73 | −11.43 [−14.17, −8.73] | 22.48 → 11.76 | −14.1 / −7.4 |
+| different sex | 524 | 7.4 | 15.21 → 15.70 | +0.50 [−0.60, +1.66] | 1.62 → 2.19 | +0.6 / +0.6 |
+| target F / interferer M | 262 | 2.6 | 14.27 → 16.78 | +2.51 [+0.89, +4.42] | 1.15 → 4.01 | +4.2 / +1.5 |
+| target quieter (< −3 dB) | 244 | 24.2 | 39.17 → 32.20 | −6.97 [−11.47, −2.97] | 11.48 → 5.12 | −7.4 / −5.3 |
+| target louder (> +3 dB) | 244 | 24.2 | 18.26 → 14.17 | −4.10 [−7.05, −1.31] | 11.48 → 6.56 | −7.0 / −2.9 |
+| x-vector cos, least similar third | 332 | 0.4 | 12.74 → 12.82 | +0.07 [−0.61, +0.74] | 0.15 → 0.00 | −0.3 / +0.0 |
+| x-vector cos, most similar third | 332 | 79.2 | 45.30 → 33.25 | −12.05 [−15.55, −8.71] | 27.56 → 16.42 | −13.3 / −9.0 |
+
+Mixture outcomes (both seeds): collapse (both outputs follow one speaker) 21.3% → 13.1% of mixtures,
+swapped 0.9% → 0.2%; collapses follow the louder or the longer speaker about half the time in both
+systems (48–52%). Runaway outputs (> 2× the reference's words) per seed: 16.5 → 8.5. The F/M row is one
+of four gender pairs with 262 queries, so treat it as an observation, not a finding. Rerun on the final
+5k runs for T15.
 
 Margin sweep (T4, seed 1), m=2.0 minus m=1.0 (`compare.py`, points): ΔWER +3.97 [+1.37, +7.16],
 Δconfusion +2.10 [+0.60, +3.60], ΔWER on queries neither run confuses +0.02 [−0.83, +0.89]; only
