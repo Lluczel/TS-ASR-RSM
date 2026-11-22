@@ -151,23 +151,53 @@ Update this list in a PR, or in the group chat, when a task is done.
 | run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
 |---|---|---|---|---|---|---|
 | jz_baseline_1k_s1 | 8 | 29.26 | 29.83 | 33.70 | 14.10 | 0.51 |
-| jz_rsm_l0.3_m0.5_1k_s1 | 9 | 21.57 | 22.62 | 26.35 | 7.70 | 2.42 |
 | yl_baseline_1k_s2 | 9 | 23.47 | 24.01 | 27.22 | 9.00 | 0.72 |
+| yl_baseline_1k_s3 | 9 | 30.47 | 31.06 | 36.50 | 16.10 | 0.45 |
+| jz_rsm_l0.3_m0.5_1k_s1 | 9 | 21.57 | 22.62 | 26.35 | 7.70 | 2.42 |
 | yl_rsm_l0.3_m0.5_1k_s2 | 6 | 20.54 | 21.02 | 24.09 | 5.80 | 1.84 |
+| yl_rsm_l0.3_m0.5_1k_s3 | 8 | 21.87 | 22.34 | 26.01 | 6.80 | 3.01 |
 | yl_rsm_l0.3_m0.5_rand_1k_s1 | 8 | 30.59 | 30.55 | 34.97 | 14.60 | 2.29 |
 | mz_rsm_l0.3_m1.0_1k_s1 | 7 | 20.66 | 20.96 | 25.34 | 6.30 | 3.85 |
+| yl_rsm_l0.3_m1.0_1k_s2 | 6 | 19.42 | 20.73 | 24.07 | 5.80 | 3.21 |
+| yl_rsm_l0.3_m1.0_1k_s3 | 7 | 25.68 | 25.49 | 30.10 | 10.30 | 3.78 |
 | mz_rsm_l0.3_m2.0_1k_s1 | 8 | 22.43 | 24.92 | 29.51 | 8.40 | 4.15 |
+
+Mean ± std over seeds (full dev):
+
+| group | runs | WER | utt. WER | confusion | gap |
+|---|---|---|---|---|---|
+| baseline_1k | 3 | 28.30 ± 3.76 | 32.47 ± 4.76 | 13.07 ± 3.66 | 0.56 ± 0.14 |
+| rsm_l0.3_m0.5_1k | 3 | 21.99 ± 0.85 | 25.49 ± 1.22 | 6.77 ± 0.95 | 2.42 ± 0.58 |
+| rsm_l0.3_m1.0_1k | 3 | 22.39 ± 2.69 | 26.50 ± 3.18 | 7.47 ± 2.47 | 3.61 ± 0.35 |
+| rsm_l0.3_m2.0_1k | 1 | 24.92 | 29.51 | 8.40 | 4.15 |
+| rsm_l0.3_m0.5_rand_1k | 1 | 30.55 | 34.97 | 14.60 | 2.29 |
 
 Paired bootstrap, RSM(0.3, 0.5) minus baseline (points):
 - seed 1 (T1): ΔWER −7.21 [−9.50, −4.96], Δconfusion −6.40 [−8.50, −4.30], ΔWER on queries neither
   system confuses +0.02 [−0.66, +0.71].
 - seed 2: ΔWER −2.99 [−4.85, −1.16], Δconfusion −3.20 [−4.90, −1.50], ΔWER on queries neither system
   confuses +0.00 [−0.83, +0.87].
+- seed 3: ΔWER −8.72 [−11.01, −6.49], Δconfusion −9.30 [−11.40, −7.20], ΔWER on queries neither system
+  confuses −0.08 [−0.82, +0.68].
 
-Both seeds favour RSM, and in both the whole gain comes from fewer confusions. RSM lands at 21–23% WER
-on both seeds, while the baseline varies more (24.01 vs 29.83). The random-negative run (seed 1,
+m=1.0 minus m=0.5 (λ=0.3), same seed (points), from `summarize_runs.py ... --baseline rsm_l0.3_m0.5_1k`:
+
+| seed | ΔWER [95% CI] | Δconfusion [95% CI] |
+|---|---|---|
+| 1 | −1.66 [−3.10, −0.20] | −1.40 [−2.90, +0.10] |
+| 2 | −0.29 [−1.86, +1.27] | +0.00 [−1.60, +1.60] |
+| 3 | +3.16 [+1.51, +4.88] | +3.50 [+1.90, +5.20] |
+
+m=1.0 is better at seed 1, equal at seed 2, and worse at seed 3, so it has no consistent advantage over
+m=0.5; its mean WER is slightly higher and its spread over seeds three times larger (2.69 vs 0.85).
+This supports M = 0.5 (T6). m=1.0 has the larger gap (3.61 vs 2.42) without lower WER, like m=2.0 and
+the random negatives: a larger mean gap does not by itself mean fewer confusions.
+
+All three seeds favour RSM(0.3, 0.5), and in each the whole gain comes from fewer confusions. RSM lands
+at 21–23% WER on every seed, while the baseline varies more (24.01–31.06). The random-negative run (seed 1,
 30.55 / 14.60) is no different from the seed-1 baseline (29.83 / 14.10): random negatives minus
-baseline, ΔWER +0.72 [−1.49, +2.94], Δconfusion +0.50 [−1.40, +2.40] (`compare.py`). At the same seed,
+baseline, ΔWER +0.72 [−1.49, +2.94], Δconfusion +0.50 [−1.40, +2.40], and +1.16 [+0.36, +2.04] on
+queries neither system confuses (`compare.py`). At the same seed,
 same-mixture negatives give ΔWER −7.21, so the gain needs the in-mixture interferer as the negative (T3).
 
 1k analysis, baseline vs RSM(0.3, 0.5), seeds 1 and 2 pooled (`analyze.py`, T14; 1,000 queries per
