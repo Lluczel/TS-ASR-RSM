@@ -138,7 +138,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
-- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [ ] T7  - [ ] T8
+- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [ ] T7  - [x] T8
 - [ ] T9  - [x] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
@@ -161,6 +161,7 @@ Update this list in a PR, or in the group chat, when a task is done.
 | yl_rsm_l0.3_m1.0_1k_s2 | 6 | 19.42 | 20.73 | 24.07 | 5.80 | 3.21 |
 | yl_rsm_l0.3_m1.0_1k_s3 | 7 | 25.68 | 25.49 | 30.10 | 10.30 | 3.78 |
 | mz_rsm_l0.3_m2.0_1k_s1 | 8 | 22.43 | 24.92 | 29.51 | 8.40 | 4.15 |
+| mz_rsm_l1.0_m0.5_1k_s1 | 6 | 21.65 | 21.76 | 25.24 | 7.30 | 2.24 |
 
 Mean ± std over seeds (full dev):
 
@@ -171,6 +172,7 @@ Mean ± std over seeds (full dev):
 | rsm_l0.3_m1.0_1k | 3 | 22.39 ± 2.69 | 26.50 ± 3.18 | 7.47 ± 2.47 | 3.61 ± 0.35 |
 | rsm_l0.3_m2.0_1k | 1 | 24.92 | 29.51 | 8.40 | 4.15 |
 | rsm_l0.3_m0.5_rand_1k | 1 | 30.55 | 34.97 | 14.60 | 2.29 |
+| rsm_l1.0_m0.5_1k | 1 | 21.76 | 25.24 | 7.30 | 2.24 |
 
 Paired bootstrap, RSM(0.3, 0.5) minus baseline (points):
 - seed 1 (T1): ΔWER −7.21 [−9.50, −4.96], Δconfusion −6.40 [−8.50, −4.30], ΔWER on queries neither
@@ -234,6 +236,15 @@ queries, only m=2.0 37, both 47. m=2.0 is not better than m=0.5 and is worse tha
 run on more seeds. For T9: T7 and T8 have one seed each, so compare them with `jz_rsm_l0.3_m0.5_1k_s1`
 (same seed). The m=1.0 runs show that a significant one-seed difference can reverse at another seed
 (−1.66 at seed 1, +3.16 at seed 3), because the bootstrap CI covers dev sampling but not training seeds.
+
+T8 (done): λ=1.0 at m=0.5, seed 1 (`mz_rsm_l1.0_m0.5_1k_s1`, points). Minus the seed-1 baseline: ΔWER
+−8.07 [−10.30, −5.88], Δconfusion −6.80 [−8.80, −4.80], ΔWER on queries neither system confuses −0.46
+[−1.14, +0.21]. Minus λ=0.3 (`jz_rsm_l0.3_m0.5_1k_s1`, `compare.py`): ΔWER −0.86 [−2.54, +0.85],
+Δconfusion −0.40 [−2.00, +1.20]; only λ=0.3 confused 40 queries, only λ=1.0 36, both 37. At seed 1,
+λ=1.0 is no different from λ=0.3, and a larger λ did not hurt the queries neither system confuses.
+Its mean gap is not larger (2.24 vs 2.42). A possible reason, not tested: at m=0.5 the hinge is zero
+once the gap exceeds 0.5, which 88.3% of dev queries already do at the selected epoch (epoch 6), so a
+larger λ changes the loss of few pairs.
 
 5k (T10a, T10b, and the baseline half of T12b). Source: `summarize_runs.py` on the 5k run directories
 (`/scratch/users/*/tsasr-results/*_5k_s*`).
