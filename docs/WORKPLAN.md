@@ -63,8 +63,8 @@ exists, so `select_eval` finished, and the results were published as above.
 | T4 | C | 1k margin sweep: λ=0.3, m ∈ {1.0, 2.0}, seed 1 | T0 | ~40 min | `./scripts/farmshare/submit_phase.sh margin <who>` |
 | T5 | B | Generate 5k training data (login node, CPU, in tmux) | T0 | 0 | `NTRAIN=5000 ./scripts/farmshare/prepare_data.sh` |
 | T6 | C | Summarize 1k seeds and margins; post the tables; group picks **M** | T1, T2, T4 | – | `summarize_runs.py ... --baseline baseline_1k` |
-| T7 | A | 1k λ=0.1 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l0.1_m<M> 0.1 <M> 1` |
-| T8 | C | 1k λ=1.0 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l1.0_m<M> 1.0 <M> 1` |
+| T7 | A | 1k λ=0.1 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l0.1_m0.5 0.1 0.5 1` (M = 0.5) |
+| T8 | C | 1k λ=1.0 at m=M, seed 1 | T6 | ~20 min | `./scripts/farmshare/submit_phase.sh single <who> rsm_l1.0_m0.5 1.0 0.5 1` (M = 0.5) |
 | T9 | C | Summarize all 1k runs; group picks final setting **F** = (λ_F, m_F) and at most one runner-up **G** | T3, T7, T8 | – | as T6 |
 | T10a | A | 5k baseline, seed 1 | T5 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single <who> baseline 0 0.5 1` |
 | T10b | B | 5k RSM(0.3, 0.5), seed 1 | T5 | ~1.5 h | `NTRAIN=5000 ./scripts/farmshare/submit_phase.sh single yl rsm_l0.3_m0.5 0.3 0.5 1` |
@@ -138,7 +138,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
-- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [ ] T6  - [ ] T7  - [ ] T8
+- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [ ] T7  - [ ] T8
 - [ ] T9  - [x] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
@@ -226,6 +226,14 @@ Margin sweep (T4, seed 1), m=2.0 minus m=1.0 (`compare.py`, points): ΔWER +3.97
 m=1.0 confused 23 queries, only m=2.0 44, both 40. At seed 1, m=2.0 is worse than m=1.0, and the whole
 difference comes from confusions. A larger mean gap did not mean fewer confusions (m=2.0 has the largest
 gap). With T1 done, all seed-1 runs are in the table above (m=0.5: 22.62 / 7.70); M is chosen in T6.
+
+T6 (done): **M = 0.5**, the margin for T7 and T8. Basis: the per-seed m=1.0 vs m=0.5 comparison above,
+and m=2.0 minus m=0.5 at seed 1 (`compare.py`, points): ΔWER +2.31 [−0.36, +5.58], Δconfusion +0.70
+[−0.80, +2.20], ΔWER on queries neither run confuses +0.02 [−0.82, +0.92]; only m=0.5 confused 30
+queries, only m=2.0 37, both 47. m=2.0 is not better than m=0.5 and is worse than m=1.0 at seed 1, so it was not
+run on more seeds. For T9: T7 and T8 have one seed each, so compare them with `jz_rsm_l0.3_m0.5_1k_s1`
+(same seed). The m=1.0 runs show that a significant one-seed difference can reverse at another seed
+(−1.66 at seed 1, +3.16 at seed 3), because the bootstrap CI covers dev sampling but not training seeds.
 
 5k (T10a, T10b, and the baseline half of T12b). Source: `summarize_runs.py` on the 5k run directories
 (`/scratch/users/*/tsasr-results/*_5k_s*`).
