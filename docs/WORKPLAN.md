@@ -139,7 +139,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [x] T7  - [x] T8
-- [ ] T9  - [x] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
+- [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
@@ -258,6 +258,12 @@ are not distinguishable from each other, and all three beat the baseline by 7–
 grows with λ from 0.1 to 0.3 (1.82 vs 2.42) but not beyond (2.24 at λ=1.0). With all 1k runs in, T9 can
 pick F.
 
+T9 (done): **F = (λ=0.3, m=0.5)**, no runner-up G. No λ (T7, T8) or m (T4, T6) beats (0.3, 0.5)
+consistently: the only significant win, m=1.0 on WER at seed 1, reverses at seed 3. (0.3, 0.5) and
+(0.3, 1.0) are the two settings with three seeds; both beat the baseline at every seed, and (0.3, 0.5)
+has the lower mean WER (21.99 vs 22.39) and a third of the spread over seeds (± 0.85 vs ± 2.69). T10b
+already ran F on 5k, so T10c is skipped. G = (0.3, 1.0) was considered for 5k and not chosen (see T11).
+
 5k (T10a, T10b, and the baseline half of T12b). Source: `summarize_runs.py` on the 5k run directories
 (`/scratch/users/*/tsasr-results/*_5k_s*`).
 
@@ -273,6 +279,20 @@ Paired bootstrap, RSM(0.3, 0.5) minus baseline, 5k seed 1 (T10b vs T10a, points)
 large gap (2.60 vs 0.51 at 1k seed 1) and few confusions (4.30%), which fits the hypothesis in
 `RESULTS_1k.md` 7.2.3 that the baseline catches up with more data. One seed and one setting only;
 F on 5k (T10c) and T11 decide.
+
+T11 (done): F is confirmed for T12, without G. The 5k seed-1 comparison above is the T11 summary. Two
+further checks at 5k seed 1:
+- Share of dev queries with gap ≥ 0.5 / ≥ 1.0 at the selected epoch (`dev-500_gap.jsonl`): baseline
+  85.3% / 69.7% (epoch 5), RSM(0.3, 0.5) 94.3% / 90.2% (epoch 6). The baseline already meets the
+  margin on most queries without RSM, so a larger m (G = (0.3, 1.0)) would also be met on most queries.
+  RSM raises these shares without fewer confusions, as at 1k: a larger gap is not fewer confusions.
+- `analyze.py` (output in `~/TS-ASR-RSM/analysis/dev_5k_s1.json` on mz's account): the baseline's
+  remaining confusions are in the same groups as at 1k (93.0% same sex, 86.0% in the most similar
+  x-vector third). Collapse falls from 8.2% to 7.6% of mixtures. Only target F / interferer F shows a
+  Δconfusion CI below zero (−3.33 [−6.67, −0.41]), one group of many at one seed, so an observation.
+The two 5k baselines differ by 0.47 WER points (15.39 vs 15.86), against 7.05 at 1k (24.01 to 31.06), so
+three 5k seeds (T12) should tell whether RSM still helps at 5k. If not, the result is that the RSM gain
+shrinks as training data grows (1k: −6.31 points WER, mean over three seeds).
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
