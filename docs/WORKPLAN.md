@@ -139,7 +139,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [x] T7  - [x] T8
-- [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [ ] T12a - [ ] T12b - [ ] T13
+- [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [ ] T12a - [x] T12b - [ ] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
@@ -264,7 +264,7 @@ consistently: the only significant win, m=1.0 on WER at seed 1, reverses at seed
 has the lower mean WER (21.99 vs 22.39) and a third of the spread over seeds (± 0.85 vs ± 2.69). T10b
 already ran F on 5k, so T10c is skipped. G = (0.3, 1.0) was considered for 5k and not chosen (see T11).
 
-5k (T10a, T10b, and the baseline half of T12b). Source: `summarize_runs.py` on the 5k run directories
+5k (T10a, T10b, T12b). Source: `summarize_runs.py` on the 5k run directories
 (`/scratch/users/*/tsasr-results/*_5k_s*`).
 
 | run | epoch | sel. WER | full WER | utt. WER | confusion | gap |
@@ -272,6 +272,7 @@ already ran F on 5k, so T10c is skipped. G = (0.3, 1.0) was considered for 5k an
 | jz_baseline_5k_s1 | 5 | 15.11 | 15.39 | 17.55 | 4.30 | 2.60 |
 | yl_rsm_l0.3_m0.5_5k_s1 | 6 | 14.15 | 15.17 | 16.93 | 3.80 | 3.48 |
 | yl_baseline_5k_s3 | 9 | 14.85 | 15.86 | 18.05 | 4.70 | 2.10 |
+| yl_rsm_l0.3_m0.5_5k_s3 | 8 | 14.73 | 15.64 | 18.10 | 3.90 | 2.56 |
 
 Paired bootstrap, RSM(0.3, 0.5) minus baseline, 5k seed 1 (T10b vs T10a, points): ΔWER −0.23
 [−2.06, +2.03], Δconfusion −0.50 [−1.70, +0.70], ΔWER on queries neither system confuses −0.41
@@ -279,6 +280,13 @@ Paired bootstrap, RSM(0.3, 0.5) minus baseline, 5k seed 1 (T10b vs T10a, points)
 large gap (2.60 vs 0.51 at 1k seed 1) and few confusions (4.30%), which fits the hypothesis in
 `RESULTS_1k.md` 7.2.3 that the baseline catches up with more data. One seed and one setting only;
 F on 5k (T10c) and T11 decide.
+
+T12b (done): F = RSM(0.3, 0.5), 5k seed 3 (`yl_rsm_l0.3_m0.5_5k_s3`). Minus the seed-3 baseline
+(points): ΔWER −0.22 [−1.37, +0.90], Δconfusion −0.80 [−2.00, +0.30], ΔWER on queries neither system
+confuses +0.18 [−0.36, +0.72]. Not significant, the same direction and size as seed 1. Over seeds 1 and
+3 (mean ± std, full dev): baseline 15.63 ± 0.33 WER, 4.50 ± 0.28 confusion; RSM 15.40 ± 0.34 WER,
+3.85 ± 0.07 confusion. At both seeds RSM has fewer confusions (−0.50, −0.80) and nearly the same WER,
+but no single-seed CI excludes zero. Seed 2 (T12a) completes the three seeds.
 
 T11 (done): F is confirmed for T12, without G. The 5k seed-1 comparison above is the T11 summary. Two
 further checks at 5k seed 1:
