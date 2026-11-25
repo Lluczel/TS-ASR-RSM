@@ -138,7 +138,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
-- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [ ] T7  - [x] T8
+- [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [x] T7  - [x] T8
 - [ ] T9  - [x] T10a - [x] T10b - [ ] T10c - [ ] T11 - [ ] T12a - [ ] T12b - [ ] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
@@ -162,6 +162,7 @@ Update this list in a PR, or in the group chat, when a task is done.
 | yl_rsm_l0.3_m1.0_1k_s3 | 7 | 25.68 | 25.49 | 30.10 | 10.30 | 3.78 |
 | mz_rsm_l0.3_m2.0_1k_s1 | 8 | 22.43 | 24.92 | 29.51 | 8.40 | 4.15 |
 | mz_rsm_l1.0_m0.5_1k_s1 | 6 | 21.65 | 21.76 | 25.24 | 7.30 | 2.24 |
+| yl_rsm_l0.1_m0.5_1k_s1 | 6 | 20.52 | 21.60 | 25.86 | 7.30 | 1.82 |
 
 Mean ± std over seeds (full dev):
 
@@ -173,6 +174,7 @@ Mean ± std over seeds (full dev):
 | rsm_l0.3_m2.0_1k | 1 | 24.92 | 29.51 | 8.40 | 4.15 |
 | rsm_l0.3_m0.5_rand_1k | 1 | 30.55 | 34.97 | 14.60 | 2.29 |
 | rsm_l1.0_m0.5_1k | 1 | 21.76 | 25.24 | 7.30 | 2.24 |
+| rsm_l0.1_m0.5_1k | 1 | 21.60 | 25.86 | 7.30 | 1.82 |
 
 Paired bootstrap, RSM(0.3, 0.5) minus baseline (points):
 - seed 1 (T1): ΔWER −7.21 [−9.50, −4.96], Δconfusion −6.40 [−8.50, −4.30], ΔWER on queries neither
@@ -245,6 +247,16 @@ T8 (done): λ=1.0 at m=0.5, seed 1 (`mz_rsm_l1.0_m0.5_1k_s1`, points). Minus the
 Its mean gap is not larger (2.24 vs 2.42). A possible reason, not tested: at m=0.5 the hinge is zero
 once the gap exceeds 0.5, which 88.3% of dev queries already do at the selected epoch (epoch 6), so a
 larger λ changes the loss of few pairs.
+
+T7 (done): λ=0.1 at m=0.5, seed 1 (`yl_rsm_l0.1_m0.5_1k_s1`, points). Minus the seed-1 baseline: ΔWER
+−8.23 [−10.51, −6.00], Δconfusion −6.80 [−8.90, −4.80], ΔWER on queries neither system confuses −0.32
+[−1.01, +0.38]. Minus λ=0.3 (`jz_rsm_l0.3_m0.5_1k_s1`, `compare.py`): ΔWER −1.01 [−2.77, +0.72],
+Δconfusion −0.40 [−2.00, +1.20], ΔWER on queries neither confuses −0.48 [−1.08, +0.10]; only λ=0.3
+confused 38 queries, only λ=0.1 34, both 39. Minus λ=1.0 (`mz_rsm_l1.0_m0.5_1k_s1`): ΔWER −0.15
+[−1.89, +1.56], Δconfusion +0.00 [−1.60, +1.60]. At seed 1 the three λ values (0.1, 0.3, 1.0) at m=0.5
+are not distinguishable from each other, and all three beat the baseline by 7–8 points. The mean gap
+grows with λ from 0.1 to 0.3 (1.82 vs 2.42) but not beyond (2.24 at λ=1.0). With all 1k runs in, T9 can
+pick F.
 
 5k (T10a, T10b, and the baseline half of T12b). Source: `summarize_runs.py` on the 5k run directories
 (`/scratch/users/*/tsasr-results/*_5k_s*`).
