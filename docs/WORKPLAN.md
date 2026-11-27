@@ -139,7 +139,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 ## Status
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [x] T7  - [x] T8
-- [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [x] T12a - [x] T12b - [ ] T13
+- [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [x] T12a - [x] T12b - [x] T13
 - [x] T14 - [ ] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
@@ -321,6 +321,42 @@ further checks at 5k seed 1:
 The two 5k baselines differ by 0.47 WER points (15.39 vs 15.86), against 7.05 at 1k (24.01 to 31.06), so
 three 5k seeds (T12) should tell whether RSM still helps at 5k. If not, the result is that the RSM gain
 shrinks as training data grows (1k: −6.31 points WER, mean over three seeds).
+
+### Test results (T13, test-3000: 3,000 mixtures, 6,000 queries)
+T13 (done): each final 5k run was evaluated once on `test-3000` with the epoch chosen on dev (Slurm jobs
+2024085–2024090, on mz's account from copies of the owners' checkpoints). Source:
+`summarize_runs.py /scratch/users/mlzhou/tsasr-results/test/*_5k_s* --split test-3000 --baseline baseline_5k`.
+These copies are kept in `tsasr-results/test/`, outside the `tsasr-results/*_5k_s*` glob, so the dev
+summaries above do not list each run twice. The gap was not scored on test.
+
+| run | epoch | sel. WER | test WER | utt. WER | confusion |
+|---|---|---|---|---|---|
+| jz_baseline_5k_s1 | 5 | 15.11 | 18.92 | 21.66 | 6.40 |
+| jz_baseline_5k_s2 | 8 | 15.47 | 18.42 | 21.91 | 6.20 |
+| yl_baseline_5k_s3 | 9 | 14.85 | 18.76 | 22.20 | 6.57 |
+| yl_rsm_l0.3_m0.5_5k_s1 | 6 | 14.15 | 17.09 | 20.22 | 5.37 |
+| jz_rsm_l0.3_m0.5_5k_s2 | 6 | 15.33 | 18.32 | 21.93 | 6.43 |
+| yl_rsm_l0.3_m0.5_5k_s3 | 8 | 14.73 | 18.45 | 21.54 | 5.30 |
+| **baseline_5k** (mean ± std, 3 seeds) | | | 18.70 ± 0.26 | 21.92 ± 0.27 | 6.39 ± 0.18 |
+| **rsm_l0.3_m0.5_5k** (mean ± std, 3 seeds) | | | 17.95 ± 0.75 | 21.23 ± 0.89 | 5.70 ± 0.64 |
+
+Minus the same-seed baseline (points, paired bootstrap over test mixtures):
+
+| seed | ΔWER [95% CI] | Δconfusion [95% CI] | ΔWER, neither confused [95% CI] |
+|---|---|---|---|
+| 1 | −1.83 [−2.65, −1.07] | −1.03 [−1.57, −0.52] | −0.89 [−1.56, −0.36] |
+| 2 | −0.10 [−0.85, +0.70] | +0.23 [−0.32, +0.78] | −0.06 [−0.41, +0.38] |
+| 3 | −0.31 [−1.14, +0.63] | −1.27 [−1.83, −0.73] | +0.50 [+0.06, +1.08] |
+
+RSM has lower test WER at all three seeds (−1.83, −0.10, −0.31). The difference of the three-seed means
+is −0.75 WER and −0.69 confusion (dev: −0.46 and −0.56). Only seed 1 has a ΔWER CI that excludes zero.
+Confusion falls at seeds 1 and 3 with CIs below zero (−1.03, −1.27); seed 2 shows no difference. At
+seed 3 fewer confusions come with a higher WER on queries neither system confuses (+0.50), while at
+seed 1 that WER also falls (−0.89). The CIs cover test sampling, not training-seed variance, and RSM's
+spread over seeds (0.75) is about three times the baseline's (0.26). So at 5k, RSM gives a small mean
+gain on test, mostly from fewer confusions, and the size of the gain depends on the seed. Test WER is
+about 3 points above dev for both systems (another set of speakers), so compare differences, not
+levels, across splits.
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
