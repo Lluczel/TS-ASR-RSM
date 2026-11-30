@@ -140,7 +140,7 @@ GPU total is about 15 h, split roughly evenly. Wall time depends mostly on the S
 Update this list in a PR, or in the group chat, when a task is done.
 - [x] T0  - [x] T1  - [x] T2  - [x] T3  - [x] T4  - [x] T5  - [x] T6  - [x] T7  - [x] T8
 - [x] T9  - [x] T10a - [x] T10b - [x] T10c (skipped) - [x] T11 - [x] T12a - [x] T12b - [x] T13
-- [x] T14 - [ ] T15 - [ ] T16
+- [x] T14 - [x] T15 - [ ] T16
 
 ### Results so far (dev-500, full dev, epoch picked on the 400 selection queries)
 1k source: `summarize_runs.py /scratch/users/*/tsasr-results/*_1k_s* --baseline baseline_1k`; files in
@@ -357,6 +357,55 @@ spread over seeds (0.75) is about three times the baseline's (0.26). So at 5k, R
 gain on test, mostly from fewer confusions, and the size of the gain depends on the seed. Test WER is
 about 3 points above dev for both systems (another set of speakers), so compare differences, not
 levels, across splits.
+
+### Test analysis (T15)
+T15 (done): `analyze.py` on the six T13 outputs, baseline vs RSM(0.3, 0.5), seeds 1–3 pooled (6,000
+queries per seed; output in `~/TS-ASR-RSM/analysis/test_5k.json` and `test_5k.txt` on mz's account).
+All groupings ran, TIR included, so the dev-clean/test-clean flacs did not need re-downloading. `share` =
+fraction of the baseline's confusions in the group. WER / confusion in %, Δ in points with the
+paired-bootstrap 95% CI (mixtures resampled with all seeds of a mixture kept together, so the CI covers
+test sampling only).
+
+```bash
+python analyze.py --data $DATA --a exp/*_baseline_5k_s*/test-3000.jsonl \
+  --b exp/*_rsm_l0.3_m0.5_5k_s*/test-3000.jsonl --examples 3 --out analysis/test_5k.json
+```
+
+| group | queries | share | WER A → B | ΔWER [95% CI] | conf. A → B | Δconf. [95% CI] | Δconf. per seed |
+|---|---|---|---|---|---|---|---|
+| all queries | 6000 | 100.00 | 18.70 → 17.95 | −0.75 [−1.23, −0.25] | 6.39 → 5.70 | −0.69 [−1.03, −0.37] | −1.0 / +0.2 / −1.3 |
+| same sex | 2972 | 93.65 | 26.56 → 24.94 | −1.62 [−2.49, −0.72] | 12.08 → 10.52 | −1.56 [−2.21, −0.91] | −2.3 / +0.2 / −2.6 |
+| different sex | 3028 | 6.35 | 10.85 → 10.98 | +0.13 [−0.27, +0.53] | 0.80 → 0.97 | +0.17 [−0.03, +0.37] | +0.2 / +0.3 / +0.0 |
+| target F / interferer F | 1634 | 49.04 | 26.34 → 25.53 | −0.82 [−2.16, +0.55] | 11.51 → 10.30 | −1.20 [−2.10, −0.35] | −2.7 / +0.4 / −1.3 |
+| target M / interferer M | 1338 | 44.61 | 26.83 → 24.23 | −2.60 [−3.68, −1.56] | 12.78 → 10.79 | −1.99 [−2.94, −1.07] | −1.8 / −0.1 / −4.1 |
+| target quieter (< −3 dB) | 1535 | 29.48 | 29.59 → 27.92 | −1.68 [−2.87, −0.56] | 7.36 → 6.49 | −0.87 [−1.56, −0.17] | −0.7 / +0.1 / −2.0 |
+| within ±3 dB | 2930 | 48.35 | 18.42 → 18.11 | −0.32 [−1.04, +0.45] | 6.33 → 5.85 | −0.48 [−0.98, +0.00] | −0.4 / +0.3 / −1.3 |
+| target louder (> +3 dB) | 1535 | 22.17 | 12.63 → 11.81 | −0.83 [−1.60, −0.03] | 5.54 → 4.63 | −0.91 [−1.54, −0.28] | −2.6 / +0.3 / −0.5 |
+| target longer (> 1.5x words) | 1665 | 28.26 | 13.83 → 12.55 | −1.28 [−2.02, −0.56] | 6.51 → 5.23 | −1.28 [−1.96, −0.64] | −2.6 / −0.4 / −0.8 |
+| x-vector cos, most similar third | 1996 | 74.52 | 29.20 → 27.33 | −1.88 [−3.05, −0.65] | 14.31 → 12.29 | −2.02 [−2.86, −1.22] | −2.8 / −0.3 / −3.0 |
+| x-vector cos, middle third | 2024 | 23.22 | 16.35 → 15.97 | −0.38 [−1.05, +0.30] | 4.40 → 4.20 | −0.20 [−0.74, +0.31] | −0.4 / +0.6 / −0.7 |
+| x-vector cos, least similar third | 1980 | 2.26 | 10.30 → 10.35 | +0.04 [−0.43, +0.42] | 0.44 → 0.59 | +0.15 [−0.03, +0.35] | +0.1 / +0.4 / −0.1 |
+
+Other rows of the output: target F / interferer M Δconf. +0.13 [−0.18, +0.46], target M / interferer F
++0.20 [−0.07, +0.46], target shorter (< 1/1.5x words) −0.48 [−1.14, +0.18], similar length −0.45
+[−0.94, +0.02].
+
+Mixture outcomes (all seeds): collapse 11.80% → 10.78% of mixtures, swapped 0.49% → 0.31%; collapses
+follow the louder speaker 57.5% / 57.7% and the longer one 52.3% / 55.5% of the time (A / B). Output
+checks per seed: confusions 383.3 → 342.0, weak confusions 68.0 → 66.0, runaway outputs 57.3 → 54.3
+(share of word errors 8.22% → 9.25%), WER on the remaining queries 17.25 → 16.38. Seed-1 examples:
+154 mixtures where only A confuses, 102 where only B does, 214 where both do.
+
+As at 1k and on 5k dev seed 1, the baseline's remaining confusions are almost all same sex (93.65%)
+and in the most similar x-vector third (74.52%), and these are the groups where RSM lowers confusion
+(−1.56, −2.02). Different-sex and least-similar pairs are almost never confused and do not change.
+Confusion falls both when the target is quieter and when it is louder, so the gain is not tied to one
+TIR range, and RSM does not change which speaker a collapse follows. Pooled over seeds, the CIs on all
+queries exclude zero, but seed 2 shows no gain in any group, so this does not remove the seed
+dependence found in T13. The gain in WER is not from fewer runaway outputs (57.3 → 54.3); WER on the
+remaining queries also falls. The F/F, M/M, and length rows are a few groups of many, so they are
+observations. The final tables for the report: 1k dev (T1, T2, T4, T7, T8, T3), 5k dev and test (T12,
+T13), per-seed bootstrap, and this analysis.
 
 ## Notes for Claude sessions
 - Do not submit Slurm jobs, download data, or start training unless the teammate asks you to run
