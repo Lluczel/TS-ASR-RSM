@@ -40,8 +40,7 @@ Overleaf 里对应位置都标了 `[TEAM]` 或 `[CHECK]`，注释里有数字。
 - WER 下降不是因为失控输出变少（57.3 → 54.3 每 seed），其余句子的 WER 也下降（17.25 → 16.38）。
 - 注意：合并 seed 后 CI 不含 0，但 seed 2 在任何组都没有提升，不能消除 seed 依赖。
   F/F、M/M、长度这些行是众多分组中的几个，只能算观察。
-- 可以做一张小表：all / same sex / different sex / most similar / least similar 五行，列出
-  ΔWER 和 Δconfusion。放不下就进附录，正文引一句。
+- 小表（Table 5）已经放进 Overleaf 了，只差解读文字。放不下可以移到附录。
 
 ### 4. Introduction 末尾的主要发现（2–3 句）
 1k 大幅且显著的提升（主要是少听错人）；random negative 无效；5k 提升变小且依赖 seed。
@@ -57,19 +56,14 @@ test 只用一次）→ 1k 和 5k 各一个数字 → 一句结论。
 - Future work 选 2–3 个：更多 seed；完整 train-clean-100；有噪声或三人混合（Libri3Mix、WHAM!）；
   只对容易混淆的样本（同性别、x-vector 相似）加 RSM 或加大权重。
 
-### 7. Related work 补一段（训练目标方面）
-说清楚 RSM 和这些工作的区别：它们在说话人表示上做对比，或压低某个输出的概率；RSM 比较的是
-同一个目标转写在真实说话人特征和交换后的特征下的得分。候选参考（**凭记忆列出，加进
-references.bib 前请找原文核对**）：
-- Kanda et al., "Auxiliary Interference Speaker Loss for Target-Speaker Speech Recognition",
-  Interspeech 2019。也利用干扰说话人训练 TS-ASR，和我们最接近。
-- Delcroix et al., SpeakerBeam（ICASSP 2018，target speaker extraction and recognition）。
-- Welleck et al., "Neural Text Generation with Unlikelihood Training", ICLR 2020。
-- Schroff et al., FaceNet（triplet loss），CVPR 2015。margin 形式的来源。
+### 7. Related work（已补，待团队审阅）
+已在 Overleaf 加了一段 "Training objectives that use the interferer"，引用 Kanda et al. 2019
+（Interspeech）、Delcroix et al. 2020（ICASSP）和 FaceNet（CVPR 2015），三篇都对照原文摘要核对过，
+references.bib 也已加好。TS-Whisper、SQ-Whisper 的描述也按原文改了。请读一遍，"RSM 和它们的区别"
+那句按你们的理解改。
 
 ## 要改或核对的部分
 
-- **Related work `[CHECK]`**：对照原论文核对 TS-Whisper 和 SQ-Whisper 的描述。
 - **Contributions**：按 WORKPLAN 任务分配起草的，三人确认，并补上谁写了训练和评估代码。
 - **AI Disclosure**：每人核对是否符合自己的使用情况，用了其他工具要加上。
 - **页数**：写完超过 5 页的话，把表 2 或分析表移到附录（附录不计页数）。
